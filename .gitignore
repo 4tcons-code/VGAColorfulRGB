@@ -1,0 +1,10 @@
+# File build: phát hành qua GitHub Releases, không commit
+dist/
+*.exe
+*.pdb
+
+# Chứng chỉ ký số: tuyệt đối không commit
+*.pfx
+*.p12
+*.cer
+*.key
