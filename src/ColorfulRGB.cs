@@ -1,9 +1,9 @@
-// Colorful RGB - chỉnh đèn RGB card Colorful iGame qua NVAPI I2C.
-// Giao thức lấy từ iGameGCard.dll (iGC.Lite 2.0.0.4):
-//   I2C addr 0x61, gói: AA EF <cmdLo> <cmdHi> <payload...> <sum16 lo> <sum16 hi>
-//   0x0281 hỏi ID -> AA EF 81 02 <idLo> <idHi> <sum>
-//     0x5501: 1 vùng, lệnh 0x0312 payload 01 FF R G B
-//     0x5502 / 0x6602: 50 / 80 LED, lệnh 0x0401 payload 88 N (R G B)xN
+// Colorful RGB - RGB lighting control for Colorful iGame cards over NVAPI I2C.
+// Protocol taken from iGameGCard.dll (iGC.Lite 2.0.0.4), see docs/PROTOCOL.md:
+//   I2C addr 0x61, packet: AA EF <cmdLo> <cmdHi> <payload...> <sum16 lo> <sum16 hi>
+//   0x0281 query ID -> AA EF 81 02 <idLo> <idHi> <sum>
+//     0x5501: 1 zone, command 0x0312 payload 01 FF R G B
+//     0x5502 / 0x6602: 50 / 80 LEDs, command 0x0401 payload 88 N (R G B)xN
 using System;
 using System.Diagnostics;
 using System.Drawing;
@@ -54,7 +54,7 @@ static class Nv
         i2cRead = Fn<FnI2C>(0x4D7B0709);
     }
 
-    // GPU đầu tiên có subsystem vendor Colorful (0x7377).
+    // First GPU whose subsystem vendor is Colorful (0x7377).
     public static IntPtr FindColorfulGpu()
     {
         var h = new IntPtr[64]; int n; uint dev, sub, rev, ext;
@@ -64,7 +64,7 @@ static class Nv
         return IntPtr.Zero;
     }
 
-    // Điền NV_I2C_INFO_V3 (x64, 0x40 byte) giống iGameAPI.NVAPI.dll; speed là enum NV_I2C_SPEED.
+    // Fills NV_I2C_INFO_V3 (x64, 0x40 bytes) the same way iGameAPI.NVAPI.dll does; speed is an NV_I2C_SPEED value.
     public static bool I2C(IntPtr gpu, bool write, byte[] data, int speed)
     {
         IntPtr info = Marshal.AllocHGlobal(0x40), reg = Marshal.AllocHGlobal(8), buf = Marshal.AllocHGlobal(data.Length);
@@ -74,7 +74,7 @@ static class Nv
             Marshal.WriteInt64(reg, 0);
             Marshal.Copy(data, 0, buf, data.Length);
             Marshal.WriteInt32(info, 0x00, 0x30040);        // version 3
-            Marshal.WriteByte(info, 0x09, 0x61 << 1);        // địa chỉ I2C 8-bit
+            Marshal.WriteByte(info, 0x09, 0x61 << 1);        // 8-bit I2C address
             Marshal.WriteIntPtr(info, 0x10, reg);
             Marshal.WriteInt32(info, 0x18, write ? 0 : 1);   // regAddrSize
             Marshal.WriteIntPtr(info, 0x20, buf);
@@ -120,7 +120,7 @@ class Card
             if (!Nv.I2C(gpu, false, r, 3) || r[0] != 0xAA || r[1] != 0xEF || r[2] != 0x81 || r[3] != 0x02) continue;
             int id = r[4] | r[5] << 8;
             int leds = id == 0x5501 ? 1 : id == 0x5502 ? 50 : id == 0x6602 ? 80 : 0;
-            return new Card { gpu = gpu, Id = id, Leds = leds }; // Leds = 0: card có trả lời nhưng ID chưa hỗ trợ
+            return new Card { gpu = gpu, Id = id, Leds = leds }; // Leds = 0: the card answered but its ID is not supported yet
         }
         return null;
     }
@@ -170,7 +170,7 @@ class Settings
     }
 }
 
-// Service chạy nền (LocalSystem): áp màu lúc boot (trước khi đăng nhập), sau khi ngủ dậy và khi đăng nhập.
+// Background service (LocalSystem): applies the color at boot (before login), after sleep and at login.
 class Svc : ServiceBase
 {
     static readonly object gate = new object();
@@ -183,7 +183,7 @@ class Svc : ServiceBase
 
     static void Later(int delay) { new Thread(() => { Thread.Sleep(delay); Apply(); }) { IsBackground = true }.Start(); }
 
-    // Lúc boot driver NVIDIA có thể chưa sẵn sàng -> thử lại tới ~2 phút.
+    // The NVIDIA driver may not be ready at boot, so retry for up to ~2 minutes.
     static void Apply()
     {
         lock (gate)
@@ -295,7 +295,7 @@ static class Program
 {
     static void Uninstall()
     {
-        if (!App.IsAdmin) // gỡ service cần quyền admin -> tự xin UAC
+        if (!App.IsAdmin) // removing the service needs admin rights, so ask for UAC
         {
             try { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--uninstall") { Verb = "runas" }); } catch { }
             return;
@@ -310,7 +310,7 @@ static class Program
         File.Delete(App.StartMenuLnk);
         File.Delete(App.DesktopLnk);
         try { Directory.Delete(App.ConfigDir, true); } catch { }
-        // Xóa thư mục cài sau khi tiến trình này thoát.
+        // Delete the install folder once this process has exited.
         if (string.Equals(Application.StartupPath, App.InstallDir, StringComparison.OrdinalIgnoreCase))
             Process.Start(new ProcessStartInfo("cmd.exe", "/c ping -n 3 127.0.0.1 >nul & rmdir /s /q \"" + App.InstallDir + "\"")
                 { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
@@ -324,7 +324,7 @@ static class Program
         if (arg == "--service") { ServiceBase.Run(new Svc()); return; }
         Application.EnableVisualStyles();
         if (arg == "--uninstall") { Uninstall(); return; }
-        // Chỉ mở 1 cửa sổ; mở lần nữa thì gọi cửa sổ đang mở lên.
+        // Single window: launching again brings the open window to the front.
         bool first;
         using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, "ColorfulRGB_show", out first))
         {

@@ -1,81 +1,71 @@
-# Colorful RGB
+# VGAColorfulRGB
 
-Tool nhỏ gọn để chỉnh đèn RGB trên card đồ họa **Colorful iGame**, thay cho phần mềm iGame Center / iGC.Lite của hãng.
+**Colorful RGB** is a small, lightweight tool to control the RGB lighting on **Colorful iGame** graphics cards, replacing the vendor's iGame Center / iGC.Lite software.
 
-- Một bộ cài khoảng 140 KB. Không quảng cáo, không chạy nền nặng, không cần cài thêm .NET (dùng .NET Framework 4 có sẵn trong Windows 10/11).
-- **Tự áp màu ngay khi bật máy**, trước cả màn hình đăng nhập, nhờ một Windows Service nhẹ. Service cũng tự áp lại màu sau khi máy ngủ dậy.
-- Chỉ mở app khi cần đổi màu: bấm chọn màu, chỉnh độ sáng, hoặc tắt đèn.
+- One installer of about 200 KB. No ads, no heavy background apps, nothing extra to install (it uses the .NET Framework 4 that ships with Windows 10/11).
+- **Applies your color as soon as the PC boots**, even before the login screen, through a tiny Windows service. The service also re-applies the color after the PC wakes from sleep.
+- You only open the app when you want to change something: pick a color, set the brightness, or turn the lights off.
 
-> Đây là dự án cộng đồng, **không phải phần mềm chính thức và không liên kết với Colorful**. Tên Colorful, iGame và biểu tượng iGame trong icon thuộc về Colorful Group; dự án chỉ dùng để chỉ rõ dòng card được hỗ trợ. Giao thức điều khiển được tìm ra bằng cách phân tích phần mềm chính hãng, chỉ nhằm mục đích tương thích. Bạn tự chịu trách nhiệm khi sử dụng.
+> This is a community project. It is **not official software and is not affiliated with or endorsed by Colorful**. The Colorful and iGame names and the iGame emblem used in the icon are trademarks of Colorful Group; they are used here only to identify the supported cards. The control protocol was worked out by analyzing the official software, for interoperability only. Use at your own risk.
 
-## Card đã hỗ trợ
+## Supported cards
 
-| ID card | Kiểu đèn | Card đã thử | Trạng thái |
+| Card ID | Lighting | Tested card | Status |
 |---|---|---|---|
-| `0x5501` | 1 vùng | iGame RTX 5070 White | ✅ Đã kiểm tra trên card thật |
-| `0x5502` | 50 LED | — | ⚠️ Viết theo phần mềm gốc, chưa thử |
-| `0x6602` | 80 LED | — | ⚠️ Viết theo phần mềm gốc, chưa thử |
+| `0x5501` | 1 zone | iGame RTX 5070 White | ✅ Verified on real hardware |
+| `0x5502` | 50 LEDs | — | ⚠️ Implemented from the vendor software, untested |
+| `0x6602` | 80 LEDs | — | ⚠️ Implemented from the vendor software, untested |
 
-Nếu bạn dùng card Colorful khác, mở app lên. Dòng trạng thái sẽ hiện **ID card của bạn**. Hãy gửi ID đó kèm tên card qua [Issues](../../issues) để mọi người cùng bổ sung (xem phần **Đóng góp** bên dưới).
+Using a different Colorful card? Open the app: the status line shows **your card's ID**. Please post that ID and your card's model in [Issues](../../issues) so support can be added (see **Contributing** below).
 
-## Cài đặt
+## Installation
 
-1. Tải `ColorfulRGB-Setup-x.y.z.exe` ở mục [Releases](../../releases).
-2. Chạy bộ cài và bấm **Yes** khi Windows hỏi quyền admin. Cần quyền này để tạo service áp màu lúc khởi động.
-3. **Gỡ iGame Center / iGC.Lite** nếu máy còn cài. Phần mềm đó liên tục ghi màu nên sẽ đè màu của tool này.
+1. Download `ColorfulRGB-Setup-x.y.z.exe` from [Releases](../../releases).
+2. Run it and click **Yes** when Windows asks for administrator rights. They are needed to create the service that applies the color at boot.
+3. **Uninstall iGame Center / iGC.Lite** if it is still installed. It keeps writing colors to the card and will override this tool.
 
-Bộ cài được ký số bằng chứng chỉ tự tạo đứng tên **4tcons**. Vì chứng chỉ này không do tổ chức chứng thực cấp, Windows SmartScreen có thể vẫn cảnh báo. Khi đó bấm **More info → Run anyway**. Ai không yên tâm có thể tự build từ mã nguồn (xem bên dưới).
+The installer is signed with a self-issued **4tcons** certificate. Because that certificate is not issued by a certificate authority, Windows SmartScreen may still show a warning. Click **More info → Run anyway**. If you prefer, build it yourself from source (see below).
 
-**Gỡ cài đặt:** vào *Settings → Apps → Colorful RGB → Uninstall*.
+**Uninstall:** *Settings → Apps → Colorful RGB → Uninstall*.
 
-## Cách hoạt động
+## How it works
 
-| Thành phần | Vị trí |
+| Component | Location |
 |---|---|
-| App và service | `C:\Program Files\ColorfulRGB\ColorfulRGB.exe` |
-| Service | `ColorfulRGB` (chạy `ColorfulRGB.exe --service`, tự khởi động) |
-| Cấu hình | `C:\ProgramData\ColorfulRGB\config.ini` |
-| Nhật ký service | `C:\ProgramData\ColorfulRGB\service.log` |
+| App and service | `C:\Program Files\ColorfulRGB\ColorfulRGB.exe` |
+| Service | `ColorfulRGB` (runs `ColorfulRGB.exe --service`, starts automatically) |
+| Settings | `C:\ProgramData\ColorfulRGB\config.ini` |
+| Service log | `C:\ProgramData\ColorfulRGB\service.log` |
 
-Card không tự lưu màu khi tắt máy. Vì vậy service áp lại màu mỗi khi bật máy, khi máy ngủ dậy và khi đăng nhập. Lệnh được gửi qua bus I2C của GPU thông qua NVAPI, tức driver NVIDIA có sẵn, nên không cần cài driver riêng.
+The card does not remember its color when the PC is powered off, so the service re-applies it at boot, after sleep, and at login. Commands are sent over the GPU's I2C bus through NVAPI, which is part of the regular NVIDIA driver, so no extra driver is needed.
 
-## Tự build
+## Building from source
 
-Chỉ cần Windows, không cần Visual Studio hay SDK:
+All you need is Windows. No Visual Studio or SDK:
 
 ```bat
 build.bat
 ```
 
-Kết quả nằm trong `dist\`. Trình biên dịch dùng là `csc.exe` của .NET Framework 4, có sẵn trong Windows.
+The output goes to `dist\`. The compiler is the `csc.exe` that comes with .NET Framework 4 in Windows.
 
 ```
-src/ColorfulRGB.cs   app, service, NVAPI I2C, giao thức card
-src/Common.cs        phần dùng chung: đường dẫn, service, giao diện
-src/Setup.cs         bộ cài (nhúng sẵn ColorfulRGB.exe)
-assets/              icon, manifest xin quyền admin cho bộ cài
-docs/PROTOCOL.md     giao thức I2C và cách thêm card mới
+src/ColorfulRGB.cs   app, service, NVAPI I2C, card protocol
+src/Common.cs        shared code: paths, service, UI styling
+src/Setup.cs         installer (embeds ColorfulRGB.exe)
+assets/              icon, admin manifest for the installer
+docs/PROTOCOL.md     I2C protocol and how to add a new card
 ```
 
-## Đóng góp
+## Contributing
 
-Rất mong mọi người bổ sung thêm các dòng card Colorful khác.
+Support for more Colorful cards is very welcome.
 
-- **Chỉ có card, không biết code:** mở Issue, ghi tên card và ID hiện trong app. Nếu được, gửi kèm file `service.log`.
-- **Biết code:** đọc [docs/PROTOCOL.md](docs/PROTOCOL.md). Thêm card mới thường chỉ cần sửa `Card.Find()` và `Card.SetColor()` trong `src/ColorfulRGB.cs`. Sau đó gửi Pull Request, ghi rõ card đã thử là card nào.
+- **You have a card but don't code:** open an Issue with your card's model and the ID shown in the app. Attaching `service.log` helps too.
+- **You code:** read [docs/PROTOCOL.md](docs/PROTOCOL.md). Adding a card usually only means changing `Card.Find()` and `Card.SetColor()` in `src/ColorfulRGB.cs`. Then open a Pull Request and say which card you tested on.
 
-Các ý tưởng còn bỏ ngỏ: hiệu ứng (nhịp thở, cầu vồng), card dùng địa chỉ I2C `0x58` (đời cũ), và card AMD/Intel của Colorful.
+Open ideas: effects (breathing, rainbow), older cards that use I2C address `0x58`, and Colorful's AMD/Intel cards.
 
-## English summary
-
-Lightweight RGB control for **Colorful iGame** graphics cards, replacing the vendor's iGame Center / iGC.Lite.
-
-- A tiny Windows service applies your saved color at boot (before login), after sleep, and at logon.
-- The app is only needed to change the color.
-- It talks to the card's RGB controller over the GPU's I2C bus through NVAPI.
-
-Verified on the RTX 5070 White (ID `0x5501`). Other card IDs are welcome: see [docs/PROTOCOL.md](docs/PROTOCOL.md). This is an unofficial project, not affiliated with or endorsed by Colorful; the Colorful and iGame names and the iGame emblem are trademarks of Colorful Group.
-
-## Giấy phép
+## License
 
 [MIT](LICENSE) © 2026 4tcons

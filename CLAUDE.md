@@ -1,45 +1,49 @@
-# Colorful RGB
+# VGAColorfulRGB
 
-Tool nhỏ thay thế iGame Center / iGC.Lite, dùng để chỉnh đèn RGB trên card Colorful iGame.
-Viết bằng C# (.NET Framework 4, WinForms), build bằng `csc.exe` có sẵn trong Windows. Không cần SDK hay NuGet.
-Giao thức chi tiết và cách thêm card mới: xem `docs/PROTOCOL.md`.
+Project name: **VGAColorfulRGB** (GitHub repo). The app itself is still named "Colorful RGB" (`ColorfulRGB.exe`, service `ColorfulRGB`) so new installers upgrade existing installs.
 
-## Cấu trúc
+A small replacement for iGame Center / iGC.Lite that controls the RGB lighting on Colorful iGame cards.
+Written in C# (.NET Framework 4, WinForms) and built with the `csc.exe` that ships with Windows. No SDK or NuGet.
+Protocol details and how to add a new card: see `docs/PROTOCOL.md`.
 
-- `src/ColorfulRGB.cs`: NVAPI I2C (`Nv`), giao thức card (`Card`), cấu hình (`Settings`), Windows Service (`Svc`), cửa sổ chỉnh màu (`MainForm`), gỡ cài đặt.
-- `src/Common.cs`: phần dùng chung cho app và bộ cài: đường dẫn, quản lý service, shortcut, giao diện tối.
-- `src/Setup.cs`: bộ cài. Nhúng `ColorfulRGB.exe` làm resource `app.exe`, chạy với quyền admin.
-- `assets/icon.ico`: vòng RGB, ở giữa là biểu tượng iGame (lấy từ logo của hãng, đã bỏ chữ). Tác giả đã chọn dùng cả cho bản công khai; README có câu ghi rõ logo thuộc Colorful.
-- `assets/admin.manifest`: `requireAdministrator`, chỉ gắn vào bộ cài.
-- `build.bat` → `dist/ColorfulRGB-Setup-<VER>.exe`. Khi tăng phiên bản phải sửa ở 4 chỗ: `VER` trong build.bat, `App.Version` trong Common.cs, `AssemblyVersion`/`AssemblyFileVersion` trong ColorfulRGB.cs và Setup.cs.
-- Tác giả là **4tcons**: `AssemblyCompany`, `Publisher` trong mục gỡ cài đặt, LICENSE (MIT).
+## Layout
 
-## Kiến trúc chạy
+- `src/ColorfulRGB.cs`: NVAPI I2C (`Nv`), card protocol (`Card`), settings (`Settings`), Windows service (`Svc`), color window (`MainForm`), uninstall.
+- `src/Common.cs`: code shared by the app and the installer: paths, service management, shortcuts, dark UI styling.
+- `src/Setup.cs`: the installer. Embeds `ColorfulRGB.exe` as resource `app.exe` and runs elevated.
+- `assets/icon.ico`: RGB ring with the iGame emblem in the middle (taken from the vendor logo, text removed). The author chose to use it for the public release too; the README states that the logo belongs to Colorful.
+- `assets/admin.manifest`: `requireAdministrator`, attached to the installer only.
+- `build.bat` → `dist/ColorfulRGB-Setup-<VER>.exe`. Bumping the version touches 4 places: `VER` in build.bat, `App.Version` in Common.cs, `AssemblyVersion`/`AssemblyFileVersion` in ColorfulRGB.cs and Setup.cs.
+- The author is **4tcons**: `AssemblyCompany`, `Publisher` in the uninstall entry, LICENSE (MIT).
+- Repo: https://github.com/4tcons-code/VGAColorfulRGB. The installer is published as a GitHub Release asset (`gh release create`), never committed. Commits use the GitHub noreply email.
 
-- **Service `ColorfulRGB`** (LocalSystem, tự khởi động): `ColorfulRGB.exe --service`. Áp màu vào 3 lúc:
-  - lúc boot (thử lại tối đa 60 lần, mỗi lần cách 2 giây),
-  - sau khi máy ngủ dậy (`ResumeAutomatic`, chờ 3 giây),
-  - khi đăng nhập (`SessionLogon`, chờ 2 giây).
+## Runtime architecture
 
-  Log ghi ở `C:\ProgramData\ColorfulRGB\service.log`.
-- **App** (quyền thường, không có icon khay): mở lên, đổi màu, lưu cấu hình, đóng cửa sổ là thoát. Mỗi lần chỉ mở một cửa sổ (EventWaitHandle `ColorfulRGB_show`). Card có ID chưa hỗ trợ thì app hiện ID đó (`Card.Leds == 0`).
-- **Cấu hình** ở `C:\ProgramData\ColorfulRGB\config.ini` (`color=RRGGBB`, `brightness=0-100`, `off=0/1`). Bộ cài cấp quyền `BUILTIN\Users: Modify` cho thư mục này để app chạy quyền thường ghi được.
-- **Cài vào** `C:\Program Files\ColorfulRGB`. Shortcut ở Start Menu và Desktop chung (Common). Mục gỡ cài đặt nằm ở `HKLM\...\Uninstall\ColorfulRGB`.
-- **Gỡ:** `ColorfulRGB.exe --uninstall`. Nếu chưa có quyền admin thì tự xin UAC. Dừng và xóa service, xóa shortcut, registry, ProgramData, rồi tự xóa thư mục cài bằng `cmd`.
-- Bộ cài tự dọn bản 1.0 cũ (cài theo user, tự chạy bằng HKCU Run) và chuyển cấu hình cũ sang ProgramData.
+- **Service `ColorfulRGB`** (LocalSystem, automatic start): `ColorfulRGB.exe --service`. Applies the color:
+  - at boot (up to 60 retries, 2 seconds apart),
+  - after waking from sleep (`ResumeAutomatic`, 3-second delay),
+  - at login (`SessionLogon`, 2-second delay).
 
-## Card đã kiểm chứng
+  Log: `C:\ProgramData\ColorfulRGB\service.log`.
+- **App** (normal user rights, no tray icon): open it, change the color, settings are saved, closing the window exits. Only one window at a time (EventWaitHandle `ColorfulRGB_show`). A card with an unsupported ID is shown with its ID (`Card.Leds == 0`).
+- **Settings**: `C:\ProgramData\ColorfulRGB\config.ini` (`color=RRGGBB`, `brightness=0-100`, `off=0/1`). The installer grants `BUILTIN\Users: Modify` on this folder so the non-elevated app can write it.
+- **Install location**: `C:\Program Files\ColorfulRGB`. Shortcuts in the common Start Menu and Desktop. Uninstall entry under `HKLM\...\Uninstall\ColorfulRGB`.
+- **Uninstall**: `ColorfulRGB.exe --uninstall`. Requests UAC if not elevated. Stops and deletes the service, removes shortcuts, registry and ProgramData, then deletes the install folder via `cmd`.
+- The installer cleans up the old 1.0 version (per-user install, autostart via HKCU Run) and migrates its settings to ProgramData.
 
-- ID `0x5501` (RTX 5070 White, subsystem `7377:1501`): lệnh `0x0312`, đã kiểm tra trên đèn thật.
-- `0x5502` và `0x6602` (lệnh `0x0401`) mới chỉ viết theo phần mềm gốc, chưa thử.
+## Verified cards
 
-## Những điều đã kiểm chứng / cần nhớ
+- ID `0x5501` (RTX 5070 White, subsystem `7377:1501`): command `0x0312`, verified on real lights.
+- `0x5502` and `0x6602` (command `0x0401`) are implemented from the vendor software only, untested.
 
-- NVAPI I2C chạy được từ service LocalSystem ở session 0 (trước khi đăng nhập) và từ app quyền thường.
-- Khóa HKCU `Run` **không đáng tin**: khi thử reboot, Windows bỏ qua mục này. Đừng quay lại dùng cách đó; đã chuyển sang service.
-- Card không lưu màu vào flash, nên phải áp lại mỗi lần boot.
-- iGame Center / iGC.Lite ghi màu 30 lần mỗi giây và sẽ đè màu của tool. Phải gỡ nó.
-- Với `csc` khi gọi từ bash: đường dẫn kiểu `src/x.cs` bị hiểu thành tùy chọn `/x.cs`. Gọi qua PowerShell hoặc build.bat, dùng đường dẫn `\`.
-- Bộ cài chạy elevated nên tự động hóa giao diện (UIPI) không bấm được; người dùng phải tự bấm. Kiểm tra kết quả bằng service status và `service.log`.
-- PowerShell 5.1 đọc `service.log` (UTF-8 không BOM) sẽ ra chữ lỗi font. Đọc bằng `Get-Content -Encoding UTF8`.
-- Ký số: dùng chứng chỉ code signing tự tạo `CN=4tcons` trong `Cert:\CurrentUser\My`, ký bằng `Set-AuthenticodeSignature` kèm timestamp. Không bao giờ commit file `.pfx`.
+## Verified facts / things to remember
+
+- NVAPI I2C works from a LocalSystem service in session 0 (before login) and from a normal user app.
+- The HKCU `Run` key is **not reliable**: on a test reboot Windows skipped the entry. Do not go back to it; the service replaced it.
+- The card does not store the color in flash, so it must be re-applied at every boot.
+- iGame Center / iGC.Lite writes colors 30 times per second and overrides this tool. It must be uninstalled.
+- When calling `csc` from bash, a path like `src/x.cs` is parsed as the option `/x.cs`. Call it through PowerShell or build.bat with `\` paths.
+- The installer runs elevated, so UI automation (UIPI) cannot click it; the user has to. Check the result through the service status and `service.log`.
+- PowerShell 5.1 shows `service.log` (UTF-8 without BOM) as garbled text. Read it with `Get-Content -Encoding UTF8`.
+- Code signing: a self-issued `CN=4tcons` code signing certificate in `Cert:\CurrentUser\My`, signed with `Set-AuthenticodeSignature` plus a timestamp (done by build.bat when the certificate exists). Never commit a `.pfx` file.
+- `gh` may fail with "connection was aborted by the software in your host machine" while AdGuard VPN is on; turn it off temporarily.

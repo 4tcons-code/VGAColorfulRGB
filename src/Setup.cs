@@ -1,4 +1,4 @@
-// Bộ cài Colorful RGB: nhúng sẵn ColorfulRGB.exe, cài vào Program Files + Windows Service (cần admin).
+// Colorful RGB installer: embeds ColorfulRGB.exe, installs to Program Files and registers a Windows service (needs admin).
 using System;
 using System.Diagnostics;
 using System.Drawing;
@@ -43,7 +43,7 @@ class SetupForm : Form
             desktop, launch, install, cancel });
     }
 
-    // Dọn bản 1.0 (cài theo user, tự chạy bằng khóa Run) và chuyển cài đặt màu sang ProgramData.
+    // Removes version 1.0 (per-user install, autostart via the Run key) and moves its settings to ProgramData.
     static void RemoveLegacy()
     {
         string oldDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\ColorfulRGB");
@@ -68,7 +68,7 @@ class SetupForm : Form
             foreach (var p in Process.GetProcessesByName("ColorfulRGB"))
                 try { p.Kill(); p.WaitForExit(3000); } catch { }
 
-            // Thư mục cấu hình dùng chung: service (SYSTEM) đọc, app chạy quyền thường ghi được.
+            // Shared settings folder: read by the service (SYSTEM), writable by the non-elevated app.
             var sec = new DirectorySecurity();
             sec.SetAccessRuleProtection(false, true);
             sec.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null),
@@ -91,7 +91,7 @@ class SetupForm : Form
             App.Shortcut(App.StartMenuLnk, App.InstalledExe);
             if (desktop.Checked) App.Shortcut(App.DesktopLnk, App.InstalledExe); else File.Delete(App.DesktopLnk);
 
-            // Đăng ký vào Settings > Apps để gỡ như app bình thường.
+            // Register in Settings > Apps so it can be uninstalled like any other app.
             using (var k = Registry.LocalMachine.CreateSubKey(App.UninstallKey))
             {
                 k.SetValue("DisplayName", App.Name);

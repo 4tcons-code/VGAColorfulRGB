@@ -1,4 +1,4 @@
-// Phần dùng chung cho app và bộ cài: đường dẫn, service, shortcut, giao diện tối.
+// Shared by the app and the installer: paths, service, shortcuts, dark UI styling.
 using System;
 using System.Diagnostics;
 using System.Drawing;
@@ -17,7 +17,7 @@ static class App
     static string Env(Environment.SpecialFolder f, string sub) { return Path.Combine(Environment.GetFolderPath(f), sub); }
     public static string InstallDir { get { return Env(Environment.SpecialFolder.ProgramFiles, "ColorfulRGB"); } }
     public static string InstalledExe { get { return Path.Combine(InstallDir, Exe); } }
-    public static string ConfigDir { get { return Env(Environment.SpecialFolder.CommonApplicationData, "ColorfulRGB"); } } // service (SYSTEM) và app cùng đọc
+    public static string ConfigDir { get { return Env(Environment.SpecialFolder.CommonApplicationData, "ColorfulRGB"); } } // read by both the service (SYSTEM) and the app
     public static string StartMenuLnk { get { return Env(Environment.SpecialFolder.CommonPrograms, Name + ".lnk"); } }
     public static string DesktopLnk { get { return Env(Environment.SpecialFolder.CommonDesktopDirectory, Name + ".lnk"); } }
 
@@ -54,7 +54,7 @@ static class App
         s.Save();
     }
 
-    // Giao diện tối, tông đen/đỏ theo logo.
+    // Dark theme, black/red to match the logo.
     public static readonly Color Bg = Color.FromArgb(20, 20, 20), Panel = Color.FromArgb(36, 36, 36), Accent = Color.FromArgb(220, 30, 40);
 
     public static void Style(Form f, int w, int h)
@@ -64,7 +64,7 @@ static class App
         f.FormBorderStyle = FormBorderStyle.FixedSingle; f.MaximizeBox = false; f.StartPosition = FormStartPosition.CenterScreen;
         f.BackColor = Bg; f.ForeColor = Color.Gainsboro; f.Font = new Font("Segoe UI", 9.5f);
         f.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        f.HandleCreated += (s, e) => { int on = 1; DwmSetWindowAttribute(f.Handle, 20, ref on, 4); }; // thanh tiêu đề tối
+        f.HandleCreated += (s, e) => { int on = 1; DwmSetWindowAttribute(f.Handle, 20, ref on, 4); }; // dark title bar
     }
 
     [DllImport("dwmapi")] static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int val, int size);
