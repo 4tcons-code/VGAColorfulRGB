@@ -19,8 +19,8 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Colorful RGB")]
 [assembly: AssemblyCompany("4tcons")]
 [assembly: AssemblyCopyright("Copyright © 2026 4tcons")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.2.1.0")]
+[assembly: AssemblyFileVersion("1.2.1.0")]
 
 static class Nv
 {
@@ -37,7 +37,7 @@ static class Nv
     static T Fn<T>(uint id) where T : class
     {
         IntPtr p = qi(id);
-        if (p == IntPtr.Zero) throw new Exception("Driver NVIDIA thiếu hàm NVAPI 0x" + id.ToString("X8"));
+        if (p == IntPtr.Zero) throw new Exception("The NVIDIA driver is missing NVAPI function 0x" + id.ToString("X8"));
         return (T)(object)Marshal.GetDelegateForFunctionPointer(p, typeof(T));
     }
 
@@ -45,9 +45,9 @@ static class Nv
     {
         if (qi != null) return;
         IntPtr lib = LoadLibraryA("nvapi64.dll");
-        if (lib == IntPtr.Zero) throw new Exception("Không tìm thấy driver NVIDIA (nvapi64.dll).");
+        if (lib == IntPtr.Zero) throw new Exception("NVIDIA driver not found (nvapi64.dll).");
         qi = (QI)Marshal.GetDelegateForFunctionPointer(GetProcAddress(lib, "nvapi_QueryInterface"), typeof(QI));
-        if (Fn<FnInit>(0x0150E828)() != 0) throw new Exception("Khởi tạo NVAPI thất bại.");
+        if (Fn<FnInit>(0x0150E828)() != 0) throw new Exception("Failed to initialize NVAPI.");
         enumGpus = Fn<FnEnum>(0xE5AC921F);
         pci = Fn<FnPci>(0x2DDFB66E);
         i2cWrite = Fn<FnI2C>(0x283AC65A);
@@ -192,14 +192,14 @@ class Svc : ServiceBase
                 {
                     var c = Card.Find();
                     if (c == null) continue;
-                    if (c.Leds == 0) { Log(string.Format("Card ID {0:X4} chưa được hỗ trợ", c.Id)); return; }
+                    if (c.Leds == 0) { Log(string.Format("Card ID {0:X4} is not supported yet", c.Id)); return; }
                     var s = Settings.Load();
                     c.SetColor(s.Output);
-                    Log(string.Format("Đã áp màu #{0:X6} {1}% (lần thử {2})", s.Color.ToArgb() & 0xFFFFFF, s.Off ? 0 : s.Brightness, i + 1));
+                    Log(string.Format("Applied color #{0:X6} {1}% (attempt {2})", s.Color.ToArgb() & 0xFFFFFF, s.Off ? 0 : s.Brightness, i + 1));
                     return;
                 }
-                catch (Exception ex) { if (i == 0) Log("Lỗi: " + ex.Message); }
-        Log("Không tìm thấy card sau 60 lần thử");
+                catch (Exception ex) { if (i == 0) Log("Error: " + ex.Message); }
+        Log("No card found after 60 attempts");
     }
 
     static void Log(string msg)
@@ -227,7 +227,7 @@ class MainForm : Form
     Label status = new Label { Location = new Point(21, 46), AutoSize = true, ForeColor = Color.Gray };
     Label pct = new Label { Location = new Point(280, 224), AutoSize = true };
     TrackBar bright = new TrackBar { Location = new Point(14, 218), Size = new Size(262, 45), Maximum = 100, TickFrequency = 10, BackColor = App.Bg };
-    CheckBox off = new CheckBox { Text = "Tắt đèn", Location = new Point(20, 268), AutoSize = true };
+    CheckBox off = new CheckBox { Text = "Lights off", Location = new Point(20, 268), AutoSize = true };
     Label svc = new Label { Location = new Point(120, 270), Size = new Size(200, 20), TextAlign = ContentAlignment.TopRight, ForeColor = Color.Gray };
 
     static Label Caption(string t, int y) { return new Label { Text = t, Location = new Point(20, y), AutoSize = true, ForeColor = Color.Gray, Font = new Font("Segoe UI", 8f, FontStyle.Bold) }; }
@@ -236,7 +236,7 @@ class MainForm : Form
     {
         App.Style(this, 340, 305);
         Controls.Add(new Label { Text = App.Name, Location = new Point(18, 14), AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI", 14f, FontStyle.Bold) });
-        Controls.AddRange(new Control[] { status, Caption("MÀU", 80), preview, hex, Caption("ĐỘ SÁNG", 200), bright, pct, off, svc });
+        Controls.AddRange(new Control[] { status, Caption("COLOR", 80), preview, hex, Caption("BRIGHTNESS", 200), bright, pct, off, svc });
 
         for (int i = 0; i < Presets.Length; i++)
         {
@@ -247,7 +247,7 @@ class MainForm : Form
             b.Click += (s, e) => { cfg.Color = c; Changed(); };
             Controls.Add(b);
         }
-        var more = App.FlatButton("Màu khác…", App.Panel);
+        var more = App.FlatButton("More colors…", App.Panel);
         more.Bounds = new Rectangle(214, 150, 104, 32);
         more.Click += (s, e) =>
         {
@@ -261,13 +261,13 @@ class MainForm : Form
         off.CheckedChanged += (s, e) => { cfg.Off = off.Checked; Changed(); };
 
         using (var s = App.FindService())
-            svc.Text = s != null && s.Status == ServiceControllerStatus.Running ? "● Dịch vụ nền đang chạy" : "○ Dịch vụ nền chưa chạy";
+            svc.Text = s != null && s.Status == ServiceControllerStatus.Running ? "● Background service running" : "○ Background service stopped";
         try
         {
             card = Card.Find();
-            status.Text = card == null ? "Không tìm thấy card Colorful"
-                : card.Leds == 0 ? string.Format("Card ID {0:X4} chưa được hỗ trợ — hãy gửi ID này lên GitHub", card.Id)
-                : string.Format("Đã kết nối card · ID {0:X4} · {1} LED", card.Id, card.Leds);
+            status.Text = card == null ? "No Colorful card found"
+                : card.Leds == 0 ? string.Format("Card ID {0:X4} is not supported yet", card.Id)
+                : string.Format("Card connected · ID {0:X4} · {1} LED(s)", card.Id, card.Leds);
         }
         catch (Exception ex) { status.Text = ex.Message; }
         UpdateUi();
@@ -275,7 +275,7 @@ class MainForm : Form
 
     void Changed()
     {
-        try { cfg.Save(); } catch (Exception ex) { status.Text = "Không lưu được cài đặt: " + ex.Message; }
+        try { cfg.Save(); } catch (Exception ex) { status.Text = "Could not save settings: " + ex.Message; }
         if (card != null) card.SetColor(cfg.Output);
         UpdateUi();
     }
@@ -300,7 +300,7 @@ static class Program
             try { Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--uninstall") { Verb = "runas" }); } catch { }
             return;
         }
-        if (MessageBox.Show("Gỡ cài đặt " + App.Name + "?", App.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+        if (MessageBox.Show("Uninstall " + App.Name + "?", App.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
         try { App.StopService(); } catch { }
         App.Sc("delete " + App.Service);
         int me = Process.GetCurrentProcess().Id;
@@ -314,7 +314,7 @@ static class Program
         if (string.Equals(Application.StartupPath, App.InstallDir, StringComparison.OrdinalIgnoreCase))
             Process.Start(new ProcessStartInfo("cmd.exe", "/c ping -n 3 127.0.0.1 >nul & rmdir /s /q \"" + App.InstallDir + "\"")
                 { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
-        MessageBox.Show("Đã gỡ " + App.Name + ".", App.Name);
+        MessageBox.Show(App.Name + " has been uninstalled.", App.Name);
     }
 
     [STAThread]

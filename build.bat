@@ -4,7 +4,7 @@ rem If a CN=4tcons code signing certificate exists in Cert:\CurrentUser\My the f
 setlocal
 set CSC=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe
 set OPT=-nologo -codepage:65001 -platform:x64 -target:winexe -optimize -r:System.ServiceProcess.dll -win32icon:"%~dp0assets\icon.ico"
-set VER=1.2.0
+set VER=1.2.1
 if not exist "%~dp0dist" mkdir "%~dp0dist"
 del /q "%~dp0dist\*.exe" 2>nul
 

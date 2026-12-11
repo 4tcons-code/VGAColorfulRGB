@@ -14,32 +14,32 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Colorful RGB")]
 [assembly: AssemblyCompany("4tcons")]
 [assembly: AssemblyCopyright("Copyright © 2026 4tcons")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.2.1.0")]
+[assembly: AssemblyFileVersion("1.2.1.0")]
 
 class SetupForm : Form
 {
-    CheckBox desktop = new CheckBox { Text = "Tạo shortcut ngoài Desktop", Checked = true, Location = new Point(20, 166), AutoSize = true };
-    CheckBox launch = new CheckBox { Text = "Mở app sau khi cài", Checked = true, Location = new Point(20, 192), AutoSize = true };
+    CheckBox desktop = new CheckBox { Text = "Create a desktop shortcut", Checked = true, Location = new Point(20, 166), AutoSize = true };
+    CheckBox launch = new CheckBox { Text = "Launch the app after installing", Checked = true, Location = new Point(20, 192), AutoSize = true };
 
     SetupForm()
     {
         App.Style(this, 420, 280);
-        Text = "Cài đặt " + App.Name;
-        var install = App.FlatButton("Cài đặt", App.Accent);
+        Text = App.Name + " Setup";
+        var install = App.FlatButton("Install", App.Accent);
         install.Bounds = new Rectangle(204, 230, 100, 34);
         install.Click += (s, e) => Install();
-        var cancel = App.FlatButton("Hủy", App.Panel);
+        var cancel = App.FlatButton("Cancel", App.Panel);
         cancel.Bounds = new Rectangle(312, 230, 90, 34);
         cancel.Click += (s, e) => Close();
         AcceptButton = install;
         Controls.AddRange(new Control[] {
             new PictureBox { Image = new Icon(Icon, 48, 48).ToBitmap(), Bounds = new Rectangle(20, 18, 48, 48), SizeMode = PictureBoxSizeMode.Zoom },
             new Label { Text = App.Name, Location = new Point(78, 18), AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI", 14f, FontStyle.Bold) },
-            new Label { Text = "Phiên bản " + App.Version + " · tác giả 4tcons", Location = new Point(80, 48), AutoSize = true, ForeColor = Color.Gray },
-            new Label { Text = "Thư mục cài đặt", Location = new Point(20, 86), AutoSize = true, ForeColor = Color.Gray },
+            new Label { Text = "Version " + App.Version + " · by 4tcons", Location = new Point(80, 48), AutoSize = true, ForeColor = Color.Gray },
+            new Label { Text = "Install folder", Location = new Point(20, 86), AutoSize = true, ForeColor = Color.Gray },
             new Label { Text = App.InstallDir, Location = new Point(20, 106), Size = new Size(380, 22), AutoEllipsis = true },
-            new Label { Text = "Dịch vụ nền tự áp màu ngay khi bật máy, trước cả khi đăng nhập.", Location = new Point(20, 136), AutoSize = true, ForeColor = Color.Gray },
+            new Label { Text = "A background service applies your color at every boot.", Location = new Point(20, 136), AutoSize = true, ForeColor = Color.Gray },
             desktop, launch, install, cancel });
     }
 
@@ -85,7 +85,7 @@ class SetupForm : Form
             else App.Sc("config " + App.Service + " binPath= " + bin + " start= auto");
             App.Sc("failure " + App.Service + " reset= 86400 actions= restart/5000");
             using (var k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\" + App.Service, true))
-                k.SetValue("Description", "Áp màu đèn RGB card Colorful khi bật máy, sau khi ngủ dậy và khi đăng nhập.");
+                k.SetValue("Description", "Applies the RGB color of Colorful graphics cards at boot, after sleep and at login.");
             using (var s = App.FindService()) s.Start();
 
             App.Shortcut(App.StartMenuLnk, App.InstalledExe);
@@ -106,10 +106,10 @@ class SetupForm : Form
             }
 
             if (launch.Checked) Process.Start(App.InstalledExe);
-            MessageBox.Show("Đã cài đặt xong " + App.Name + ".", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(App.Name + " has been installed.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
             Close();
         }
-        catch (Exception ex) { MessageBox.Show("Cài đặt lỗi: " + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        catch (Exception ex) { MessageBox.Show("Installation failed: " + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error); }
         finally { Cursor = Cursors.Default; }
     }
 

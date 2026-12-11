@@ -11,7 +11,7 @@ using System.Windows.Forms;
 
 static class App
 {
-    public const string Name = "Colorful RGB", Exe = "ColorfulRGB.exe", Version = "1.2.0", Service = "ColorfulRGB";
+    public const string Name = "Colorful RGB", Exe = "ColorfulRGB.exe", Version = "1.2.1", Service = "ColorfulRGB";
     public const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\ColorfulRGB"; // HKLM
 
     static string Env(Environment.SpecialFolder f, string sub) { return Path.Combine(Environment.GetFolderPath(f), sub); }
